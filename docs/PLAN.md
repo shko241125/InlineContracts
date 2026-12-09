@@ -1,3 +1,21 @@
+# Inline Contracts v7 · Git 기준 계약과 실행 근거
+
+2026-12-09 · main v0.3.1 · design/terminal-ide v0.4.0
+
+## 검토 범위와 설계 결정
+
+[evc의 8개 신규 커밋](https://github.com/shko241125/evc/compare/4362824a92bc0d7fa2745d27611d9f35e63d1dc0...485cb44c0abeacf481c54628124e4d668a57592c)을 대조했다. [v4 계획](https://github.com/shko241125/evc/blob/485cb44c0abeacf481c54628124e4d668a57592c/docs/plan-v4-inline-contracts.md)에서 evc도 InlineContracts v0.3.0의 계약 형식을 채택했다. 두 구현 사이에서 같은 기능을 중복해 성과로 세지 않는다.
+
+| 확인한 변경 | 판단과 구현 순서 | 반례와 합격 조건 |
+|---|---|---|
+| [contracts.py](https://github.com/shko241125/evc/blob/485cb44c0abeacf481c54628124e4d668a57592c/evc/contracts.py), [test_v4.py](https://github.com/shko241125/evc/blob/485cb44c0abeacf481c54628124e4d668a57592c/tests/test_v4.py) | 1. CLI --against-head에서 HEAD 해시를 한 번 고정하고 그 소스와 계약을 읽는다. 작업 파일과 index의 계약을 각각 검사한다. | add 후 디스크에서 기대값을 되돌려도 index 변경은 검토 대상으로 남는다. 현재 코드가 원계약에 실패하면 종료 1이 우선한다. |
+| [policy.py](https://github.com/shko241125/evc/blob/485cb44c0abeacf481c54628124e4d668a57592c/evc/policy.py) | 2. --static은 권한을 좁히기만 한다. --report-v1은 도구 판정과 관측값, 계약 변경, 관측 부재를 따로 기록한다. | enforce 또는 미지 모드를 --static으로 완화할 수 없다. 미실행 입력은 null이다. |
+| 변경 전 계약과 저장 전 편집의 차이 | 3. 양쪽에 같은 보고서 변환을 적용한다. 전용 브랜치에서는 실행 ID, 고정 입력과 전체 판정, 과거 요약을 제공한다. | 고정한 실패가 복구돼도 다른 실패가 있으면 전체 실패다. 오래된 실행은 현재 위치로 이동할 수 없다. |
+| [pytest 관측기](https://github.com/shko241125/evc/blob/485cb44c0abeacf481c54628124e4d668a57592c/evc/plugin/evc_trace.py), [자원 시험](https://github.com/shko241125/evc/blob/485cb44c0abeacf481c54628124e4d668a57592c/tests/test_resources.py) | 4. 후속 Python provider에서 프로세스 내부의 테스트 전후 FD·작업자·자식 수를 비교하고 잔류분만 재측정한다. | 현재 입력별 프로세스가 종료되면 OS가 자원을 회수한다. 종료 후 0을 누수 없음으로 해석할 수 없다. 풀 초기화, 종료 지연, 측정 누락 대조군을 먼저 만든다. |
+| [변경 기록](https://github.com/shko241125/evc/blob/485cb44c0abeacf481c54628124e4d668a57592c/CHANGELOG.md)과 [측정](https://github.com/shko241125/evc/blob/485cb44c0abeacf481c54628124e4d668a57592c/docs/RESULTS.md) | 프로젝트 빌드, 다중 파일 수정, 만료 예외와 사람·agent별 정책은 후속 단계다. 기존 확장은 단일 파일과 승인된 후보에 한정한다. | 컴파일 실패로 미실행된 사례를 회귀로 중복 집계하지 않는다. evc의 자체 실험과 마지막 59/60 중단 기록은 이 제품의 실측에서 제외한다. |
+
+브랜치별 계획과 결과는 각 README와 VALIDATION에 기록한다. 아래는 이전 계획이다.
+
 # Inline Contracts v6 · 변경 전 계약과 비교하는 인라인 검사
 
 대상 v0.3.0 · 기준 v0.2.1 · 2026-12-09

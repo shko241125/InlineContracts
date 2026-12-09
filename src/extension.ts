@@ -4,6 +4,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {anchorLine,contract} = require('./core');
 const {inspect,defaultProfile,resolveProfile} = require('./inspect');
+const {buildReport} = require('./report');
 const {compareCases} = require('./evidence');
 const {editorSpan} = require('./native');
 const {WorkQueue,Revision} = require('./session');
@@ -55,6 +56,8 @@ function activate(ctx:any) {
     clearResult();
     if (!session) return;
     const s=session, version=s.doc.version, signal=revision.controller.signal;
+    const runId = randomUUID();
+    s.runId = runId;
     label('검사 대기');
     timer=setTimeout(async()=>{
       const text=s.doc.getText();
@@ -70,6 +73,7 @@ function activate(ctx:any) {
         if (!current(s,version,signal)) return;
         const line=s.spec?anchorLine(text,s.spec.anchor):-1;
         const findings=nativeDiagnostics(s,text,result.native);
+        const baseline = s.baseline;
         let comparison;
         let summary = '';
         if (s.spec && s.baseline) {
@@ -78,12 +82,14 @@ function activate(ctx:any) {
           summary = ' · 기준 v'+s.baseline.version+' · 신규 '+counts.regression+
             ' · 기존 '+counts.existing+' · 해결 '+counts.fixed+' · 미확인 '+counts.unverified;
         } else if (s.spec && result.rows.length === s.spec.cases.length) {
-          s.baseline = {version, rows:result.rows};
+          s.baseline = {kind:"session",ref:version,state:result.state,version,rows:result.rows};
           summary = ' · 세션 기준 v'+version;
         }
         const fail = comparison?.cases.find((row:any)=>row.status==='regression')
           ?? result.rows.find((row:any)=>!row.matches);
-        latest={id:++serial,s,version,signal,result,line,fail};
+        const report = buildReport({spec:s.spec,result,baseline,origin:'buffer',version,runId,
+          line:line<0?null:line+1});
+        latest={id:++serial,s,version,signal,result,line,fail,report};
         status.tooltip=(result.reason || s.spec?.description || '단일 파일 · '+result.native?.tool)+summary;
         if (!fail) {
           diag.set(s.doc.uri,findings);
@@ -217,6 +223,13 @@ function activate(ctx:any) {
       try {return await fn(...args);} catch(e) {v.window.showWarningMessage(String(e));}
     }));
   }
+  command('copyReport',async()=>{
+    const l = latest;
+    if (!l || !current(l.s,l.version,l.signal) || l.s.doc!==v.window.activeTextEditor?.document)
+      return notify('현재 문서의 검사 완료 후 다시 시도하세요.');
+    await v.env.clipboard.writeText(JSON.stringify(l.report));
+    notify('검증 결과를 복사했습니다.');
+  });
   command('start',start); command('pause',stop);
   command('rerun',(ticket:any)=>{if(session && (ticket===undefined||ticket===latest?.id)) schedule(0);});
   command('nativeFix',async(ticket:number)=>{

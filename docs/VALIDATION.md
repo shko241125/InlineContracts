@@ -1,3 +1,7 @@
+# v0.3.1 · Git 비교와 축약 보고서
+
+Linux · Node 24에서 npm test 36건 중 34건 통과, 실패 0건, rustc와 tsc 부재로 2건 생략. 임시 Git 저장소에서 첫 커밋 부재, 공백과 대괄호가 있는 경로, index에만 남은 변경, 코드와 기대값의 동시 수정, 삭제된 계약, 정적 전용과 강제 정책을 시험했다. 편집기 검증은 모의 VS Code API와 실제 runner를 사용한다.
+
 # v0.3.0 검증 · 2026-12-09
 
 Linux에서 npm test 35건 중 33건 통과, 실패 0건. rustc와 tsc가 없어 해당 native 연동 2건은 생략했다. 편집기는 실제 runner와 모의 VS Code API를 사용했다. 실제 Extension Host는 미검증이다.

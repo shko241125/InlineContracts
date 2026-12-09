@@ -24,7 +24,8 @@ test('editor lifecycle, stale fixes, trust and guarded model edits',async()=>{
     cb({replace:(r,s)=>{undoText=text;edits++;change(text.slice(0,doc.offsetAt(r.start))+s+text.slice(doc.offsetAt(r.end)));}});return true;
   }};
   const status={...disposable,text:'',hide(){this.text='';},show(){}};
-  const v={StatusBarAlignment:{Left:1},Range:class{constructor(start,end){Object.assign(this,{start,end});}},DiagnosticSeverity:{Error:0,Warning:1,Information:2},CodeActionKind:{QuickFix:'q'},
+  let copied;
+  const v={env:{clipboard:{writeText:async value=>{copied=JSON.parse(value);}}},StatusBarAlignment:{Left:1},Range:class{constructor(start,end){Object.assign(this,{start,end});}},DiagnosticSeverity:{Error:0,Warning:1,Information:2},CodeActionKind:{QuickFix:'q'},
     Diagnostic:class{constructor(range,message,severity){Object.assign(this,{range,message,severity});}},CodeAction:class{constructor(title){this.title=title;}},
     CancellationTokenSource:class{token={};cancel(){}dispose(){}},LanguageModelChatMessage:{User:t=>t},
     RelativePattern:class{},Uri:{file:uri,parse:uri},
@@ -49,6 +50,12 @@ test('editor lifecycle, stale fixes, trust and guarded model edits',async()=>{
     assert.match(diagnostics[0].message,/기대 false · 실제 true/);
     assert.equal(diagnostics[0].code,'contract-regression');
     assert.match(diagnostics[0].message,/신규 1/);
+    await cmd('copyReport');
+    assert.equal(copied.origin,'buffer');
+    assert.equal(copied.focus.caseId,'c5');
+    assert.equal(copied.focus.status,'regression');
+    assert.ok(!JSON.stringify(copied).includes('process.argv'));
+    assert.ok(!('input' in copied.focus));
     const action=actions.provideCodeActions(doc,null,{diagnostics})[1];
     change(text+'\n');assert.equal(diagnostics.length,0);await cmd('fix',...action.command.arguments);assert.equal(sends,0);
     await until(()=>diagnostics.length);badModel=true;await cmd('fix');assert.equal(edits,0);
