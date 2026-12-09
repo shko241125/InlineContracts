@@ -25,7 +25,7 @@ content = ET.Element("Types", xmlns="http://schemas.openxmlformats.org/package/2
 for ext, mime in {"json":"application/json","js":"application/javascript","md":"text/markdown",**{k:"text/plain" for k in ("awk","c","cpp","java","py","rs","ts")},"vsixmanifest":"text/xml"}.items():
     ET.SubElement(content,"Default",Extension=ext,ContentType=mime)
 files = {"extension.vsixmanifest":ET.tostring(manifest,encoding="utf-8"),"[Content_Types].xml":ET.tostring(content,encoding="utf-8")}
-for item in ["package.json","README.md","out/*.js","examples/*","docs/PLAN.md","docs/DESIGN.md","docs/VALIDATION.md","docs/comparison.json"]:
+for item in ["package.json","README.md","out/*.js","examples/*","docs/PLAN.md","docs/TERMINAL_IDE_PLAN_KO.md","docs/DESIGN.md","docs/VALIDATION.md","docs/comparison.json"]:
     for p in sorted(root.glob(item)):
         files["extension/" + p.relative_to(root).as_posix()] = p.read_bytes()
 assert "extension/"+pkg["main"].removeprefix("./") in files

@@ -1,10 +1,33 @@
-# Inline Contracts 0.3.0
+# Inline Contracts 0.4.0
 
 편집 중인 **미저장 단일 파일**에 언어 도구를 실행해 실제 오류를 표시한다. 입력·기대값을 등록하면 컴파일러가 수락한 프로그램에서도 동작 반례를 찾는다. 첫 환경은 데스크톱 VS Code 1.95+의 신뢰된 Linux workspace다.
 
+## v0.4.0 · 검증 터미널 사용
+
+1. 신뢰하는 Linux workspace에서 examples/range.js를 열고 명령 팔레트에서 **Inline Contracts · 현재 파일 검증 시작**을 승인한다. 원본 5개가 통과할 때까지 기다린다.
+2. **Inline Contracts · 검증 터미널 열기**를 실행한다. 소스에서 `< 10`을 `<= 10`으로 고치면 버퍼의 c5가 regression이 된다.
+3. 터미널에서 ↑/↓로 사례를 선택하고 P로 실패를 고정한다. Enter로 해당 줄로 이동해 원래대로 수정하면 고정 사례의 복구를 볼 수 있다.
+4. R은 승인 후 전체 재검사, H는 최근 20개 요약, ?는 도움말, Esc는 복귀다. 일반 셸 명령은 실행하지 않는다. 세션을 종료하면 고정과 기록이 사라진다.
+
+[터미널 설계 및 구현 범위](docs/TERMINAL_IDE_PLAN_KO.md)
+
+## v0.3.1 · 커밋 기준 비교와 결과 공유
+
+신뢰한 Git 저장소에서 소스와 계약을 먼저 커밋한다. 빌드 후 다음 명령을 실행한다.
+
+```sh
+npm run build
+node scripts/check.cjs examples/range.js --against-head --report-v1
+node scripts/check.cjs examples/range.js --against-head --static --report-v1
+```
+
+--against-head는 시작 시 HEAD 커밋을 고정하고 기준 프로그램과 현재 저장본에 HEAD 계약을 적용한다. 두 버전의 코드를 로컬에서 실행할 수 있다. indexStatus는 git add한 **계약**의 상태다. staged 소스 자체의 실행은 포함하지 않는다. contractStatus는 작업 디렉터리의 계약 상태다. 둘 중 하나라도 same이 아니면 검토가 필요하다. 비교 시 현재 코드의 확인된 오류는 종료 1, 결과 부족 또는 계약 차이는 2, 나머지 통과는 0이다. 잘못된 파일·계약이나 HEAD 부재는 검사 불가다. --static은 실행 모드를 최소 restrict로 좁힌다. enforce에서는 Git 호출도 보류한다.
+
+--report-v1은 단일 실행 전용이다. state는 검사 결과이고 exitCode는 계약 무결성까지 반영한 CLI 판정이다. VS Code에서 ‘현재 검증 결과 복사’는 활성 편집 버퍼의 결과를 클립보드에 복사한다. 두 보고서 모두 원문, 경로, 입력 문자열을 생략한다. c1 등은 해당 기준 계약 안에서의 순번이다. 서로 다른 세션의 같은 순번만으로 같은 입력을 추정하지 않는다.
+
 ## 3분 시작
 
-1. dist/inline-contracts-0.3.0.vsix를 VS Code의 **Extensions: Install from VSIX...** 로 설치한다.
+1. dist/inline-contracts-0.4.0.vsix를 VS Code의 **Extensions: Install from VSIX...** 로 설치한다.
 2. examples 폴더를 신뢰된 workspace로 열고 Range.java, range.c 등 사용할 도구가 설치된 파일을 선택한다. **Inline Contracts · 현재 파일 검증 시작**을 실행하고 명령 및 사례를 검토한다.
 3. range.c에서 n < 10을 n <= 10으로 바꾼 뒤 저장하지 않고 잠시 기다린다. 컴파일 성공 뒤에도 입력 10의 기대 false, 실제 true가 표시된다. 직접 고치거나 전구 메뉴에서 AI 후보를 만들어 검증할 수 있다.
 4. **계약 없이 시작**하려면 별도의 새 C 파일을 저장하고 아래 함수에서 count를 counnt로 바꾼다. 같은 시작 명령을 실행하면 GCC의 원문 진단을 볼 수 있다. GCC가 단일 식별자 fix-it을 제공하면 전구의 **컴파일러 수정 제안 검증**으로 diff와 재검사를 거쳐 버퍼에 적용한다. 이 경로에는 모델 계정이 필요 없다.
@@ -73,5 +96,5 @@ VS Code 사용자 설정 `inlineContracts.executionMode`에서 모드를 선택�
 
 - [CLI 데모 영상 · 한국어, 25초](demo/Inline-Contracts-0.2.1.mp4)
 - [구현 계획](docs/PLAN.md) · [자원 수명 관리 계획](docs/Resource_Lifetime_Plan_KO.md)
-- [VS Code 설치 파일](dist/inline-contracts-0.3.0.vsix) · [버전별 배포 파일](dist/)
+- [VS Code 설치 파일](dist/inline-contracts-0.4.0.vsix) · [버전별 배포 파일](dist/)
 - [초기 개발 이력](dist/inline-contracts-0.2.1.bundle)에는 v0.2.1까지의 원본 Git 커밋 8개가 들어 있다.

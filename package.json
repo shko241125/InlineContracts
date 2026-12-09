@@ -2,7 +2,7 @@
   "name": "inline-contracts",
   "displayName": "Inline Contracts",
   "description": "미저장 코드에서 언어별 컴파일러 진단과 실행 계약의 반례를 확인합니다.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "publisher": "shko241125",
   "engines": {
@@ -46,6 +46,14 @@
       {
         "command": "inlineContracts.fix",
         "title": "Inline Contracts · AI 수정 후보 검증"
+      },
+      {
+        "command": "inlineContracts.copyReport",
+        "title": "Inline Contracts · 현재 검증 결과 복사"
+      },
+      {
+        "command": "inlineContracts.terminal",
+        "title": "Inline Contracts · 검증 터미널 열기"
       }
     ],
     "configuration": {

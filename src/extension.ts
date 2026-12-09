@@ -4,6 +4,8 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {anchorLine,contract} = require('./core');
 const {inspect,defaultProfile,resolveProfile} = require('./inspect');
+const {VerificationTerminal} = require('./terminal');
+const {buildReport} = require('./report');
 const {compareCases} = require('./evidence');
 const {editorSpan} = require('./native');
 const {WorkQueue,Revision} = require('./session');
@@ -19,6 +21,33 @@ function activate(ctx:any) {
   }));
   const notify = (msg:string)=>v.window.showInformationMessage(msg);
   const label = (msg:string)=>{status.text='$(beaker) '+msg; status.show();};
+  const terminal = new VerificationTerminal(v,(action:string,id:string)=>{
+    void terminalAction(action,id).catch(error=>v.window.showWarningMessage(String(error)));
+  });
+  let confirming = false;
+  async function terminalAction(action:string,id:string) {
+    const l = latest;
+    const valid = ()=>l && l===latest && l.report.runId===id && current(l.s,l.version,l.signal);
+    if (!valid()) return;
+    if (action==='jump') {
+      const editor = await v.window.showTextDocument(l.s.doc);
+      if (!valid() || editor.document!==l.s.doc) return;
+      const line = l.report.line;
+      if (line===null) return notify('검증 위치를 확정할 수 없습니다.');
+      const range = l.s.doc.lineAt(line-1).range;
+      editor.selection = new v.Selection(range.start,range.end);
+      editor.revealRange(range);
+    } else if (action==='rerun' && !confirming) {
+      confirming = true;
+      try {
+        const choice = await v.window.showWarningMessage('현재 버퍼를 다시 검사할까요?',{
+          modal:true,detail:l.s.doc.uri.fsPath+' · v'+l.version+' · '+l.report.policy.mode
+        },'재검사');
+        if (choice==='재검사' && valid()) schedule(0);
+      } finally { confirming=false; }
+    }
+  }
+  bag.push(terminal);
   function clearResult() {
     clearTimeout(timer);
     revision.renew();
@@ -27,6 +56,7 @@ function activate(ctx:any) {
   }
   function stop() {
     startRequest++;
+    terminal.reset();
     clearResult();
     session?.watch.dispose();
     session = undefined;
@@ -55,21 +85,26 @@ function activate(ctx:any) {
     clearResult();
     if (!session) return;
     const s=session, version=s.doc.version, signal=revision.controller.signal;
+    const runId = randomUUID();
+    terminal.begin(runId,version);
     label('검사 대기');
     timer=setTimeout(async()=>{
       const text=s.doc.getText();
       if (!current(s,version,signal)) return;
+      terminal.progress(runId,'버퍼 v'+version+' · 검사 중');
       label('검사 중');
       try {
         const result = await queue.run(signal,()=>inspect(text,s.doc.uri.fsPath,s.spec,s.profile,signal,(native:any)=>{
           if (current(s,version,signal) && native.state==='accepted' && s.spec && s.profile.mode!=='restrict') {
             diag.set(s.doc.uri,nativeDiagnostics(s,text,native));
+            terminal.progress(runId,'버퍼 v'+version+' · 언어 검사 완료 · 계약 검사 중');
             label('언어 검사 완료 · 계약 검사 중');
           }
         }));
         if (!current(s,version,signal)) return;
         const line=s.spec?anchorLine(text,s.spec.anchor):-1;
         const findings=nativeDiagnostics(s,text,result.native);
+        const baseline = s.baseline;
         let comparison;
         let summary = '';
         if (s.spec && s.baseline) {
@@ -78,12 +113,19 @@ function activate(ctx:any) {
           summary = ' · 기준 v'+s.baseline.version+' · 신규 '+counts.regression+
             ' · 기존 '+counts.existing+' · 해결 '+counts.fixed+' · 미확인 '+counts.unverified;
         } else if (s.spec && result.rows.length === s.spec.cases.length) {
-          s.baseline = {version, rows:result.rows};
+          s.baseline = {kind:"session",ref:version,state:result.state,version,rows:result.rows};
           summary = ' · 세션 기준 v'+version;
         }
         const fail = comparison?.cases.find((row:any)=>row.status==='regression')
           ?? result.rows.find((row:any)=>!row.matches);
-        latest={id:++serial,s,version,signal,result,line,fail};
+        const report = buildReport({spec:s.spec,result,baseline,origin:'buffer',version,runId,
+          line:line<0?null:line+1});
+        if (!s.spec) {
+          const diagnostic = result.native?.diagnostics?.find((d:any)=>d.line>0 && d.line<=text.split('\n').length);
+          report.line = diagnostic?.line ?? null;
+        }
+        latest={id:++serial,s,version,signal,result,line,fail,report};
+        terminal.finish(report);
         status.tooltip=(result.reason || s.spec?.description || '단일 파일 · '+result.native?.tool)+summary;
         if (!fail) {
           diag.set(s.doc.uri,findings);
@@ -101,7 +143,7 @@ function activate(ctx:any) {
           findings.push(d);
         }
         diag.set(s.doc.uri,findings);
-      } catch(e) { if (current(s,version,signal)) {status.tooltip=String(e); label('판정 불가');} }
+      } catch(e) { if (current(s,version,signal)) {terminal.progress(runId,'판정 불가'); status.tooltip=String(e); label('판정 불가');} }
     },delay);
   }
   function profileFor(id:string) {
@@ -217,6 +259,14 @@ function activate(ctx:any) {
       try {return await fn(...args);} catch(e) {v.window.showWarningMessage(String(e));}
     }));
   }
+  command('terminal',()=>terminal.open());
+  command('copyReport',async()=>{
+    const l = latest;
+    if (!l || !current(l.s,l.version,l.signal) || l.s.doc!==v.window.activeTextEditor?.document)
+      return notify('현재 문서의 검사 완료 후 다시 시도하세요.');
+    await v.env.clipboard.writeText(JSON.stringify(l.report));
+    notify('검증 결과를 복사했습니다.');
+  });
   command('start',start); command('pause',stop);
   command('rerun',(ticket:any)=>{if(session && (ticket===undefined||ticket===latest?.id)) schedule(0);});
   command('nativeFix',async(ticket:number)=>{

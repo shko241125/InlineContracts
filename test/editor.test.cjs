@@ -24,12 +24,19 @@ test('editor lifecycle, stale fixes, trust and guarded model edits',async()=>{
     cb({replace:(r,s)=>{undoText=text;edits++;change(text.slice(0,doc.offsetAt(r.start))+s+text.slice(doc.offsetAt(r.end)));}});return true;
   }};
   const status={...disposable,text:'',hide(){this.text='';},show(){}};
-  const v={StatusBarAlignment:{Left:1},Range:class{constructor(start,end){Object.assign(this,{start,end});}},DiagnosticSeverity:{Error:0,Warning:1,Information:2},CodeActionKind:{QuickFix:'q'},
+  let copied,pty,screen,revealed;
+  const terminalApi = {
+    EventEmitter:class {fire(value){screen=value;} dispose(){}},
+    Selection:class {constructor(start,end){Object.assign(this,{start,end});}}
+  };
+  ed.revealRange=range=>{revealed=range.start.line;};
+  const v={...terminalApi,env:{clipboard:{writeText:async value=>{copied=JSON.parse(value);}}},StatusBarAlignment:{Left:1},Range:class{constructor(start,end){Object.assign(this,{start,end});}},DiagnosticSeverity:{Error:0,Warning:1,Information:2},CodeActionKind:{QuickFix:'q'},
     Diagnostic:class{constructor(range,message,severity){Object.assign(this,{range,message,severity});}},CodeAction:class{constructor(title){this.title=title;}},
     CancellationTokenSource:class{token={};cancel(){}dispose(){}},LanguageModelChatMessage:{User:t=>t},
     RelativePattern:class{},Uri:{file:uri,parse:uri},
     lm:{selectChatModels:async()=>[{sendRequest:async()=>{sends++;return{text:[JSON.stringify({replacement:badModel?'  return false;':'  return n >= 0 && n < 10;'})]};}}]},
-    window:{activeTextEditor:ed,createStatusBarItem:()=>status,showTextDocument:async()=>ed,
+    window:{activeTextEditor:ed,
+      createTerminal:options=>{pty=options.pty;return {show:pty.open,dispose:pty.close};},createStatusBarItem:()=>status,showTextDocument:async()=>ed,
       showInformationMessage:async(msg,opts,choice)=>{log.push(msg);if(choice==='적용'&&mutateDuringApply)change(text+'\n');return choice;},
       showWarningMessage:async(msg,opts,choice)=>{log.push(msg);return choice;}},
     workspace:{isTrusted:false,textDocuments:[doc],getWorkspaceFolder:()=>({}),getConfiguration:()=>({inspect:()=>({})}),
@@ -49,6 +56,26 @@ test('editor lifecycle, stale fixes, trust and guarded model edits',async()=>{
     assert.match(diagnostics[0].message,/기대 false · 실제 true/);
     assert.equal(diagnostics[0].code,'contract-regression');
     assert.match(diagnostics[0].message,/신규 1/);
+    await cmd('copyReport');
+    assert.equal(copied.origin,'buffer');
+    await cmd('terminal');
+    assert.match(screen,/c5.*regression/);
+    pty.handleInput('p');
+    assert.match(screen,/고정/);
+    pty.handleInput('\r');
+    await until(()=>revealed===2);
+    ed.selection={isEmpty:true};
+    pty.handleInput('r');
+    await until(()=>screen.includes('검사 대기') || screen.includes('검사 중'));
+    await until(()=>diagnostics.length);
+    await cmd('copyReport');
+    assert.ok(screen.includes(copied.runId.slice(0,8)));
+    assert.match(screen,/고정/);
+    pty.close();
+    assert.equal(copied.focus.caseId,'c5');
+    assert.equal(copied.focus.status,'regression');
+    assert.ok(!JSON.stringify(copied).includes('process.argv'));
+    assert.ok(!('input' in copied.focus));
     const action=actions.provideCodeActions(doc,null,{diagnostics})[1];
     change(text+'\n');assert.equal(diagnostics.length,0);await cmd('fix',...action.command.arguments);assert.equal(sends,0);
     await until(()=>diagnostics.length);badModel=true;await cmd('fix');assert.equal(edits,0);
