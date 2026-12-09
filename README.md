@@ -1,0 +1,57 @@
+# Inline Contracts 0.2.1
+
+편집 중인 **미저장 단일 파일**에 언어 도구를 실행해 실제 오류를 표시한다. 입력·기대값을 등록하면 컴파일러가 수락한 프로그램에서도 동작 반례를 찾는다. 첫 환경은 데스크톱 VS Code 1.95+의 신뢰된 Linux workspace다.
+
+## 3분 시작
+
+1. dist/inline-contracts-0.2.1.vsix를 VS Code의 **Extensions: Install from VSIX...** 로 설치한다.
+2. examples 폴더를 신뢰된 workspace로 열고 Range.java, range.c 등 사용할 도구가 설치된 파일을 선택한다. **Inline Contracts · 현재 파일 검증 시작**을 실행하고 명령 및 사례를 검토한다.
+3. range.c에서 n < 10을 n <= 10으로 바꾼 뒤 저장하지 않고 잠시 기다린다. 컴파일 성공 뒤에도 입력 10의 기대 false, 실제 true가 표시된다. 직접 고치거나 전구 메뉴에서 AI 후보를 만들어 검증할 수 있다.
+4. **계약 없이 시작**하려면 별도의 새 C 파일을 저장하고 아래 함수에서 count를 counnt로 바꾼다. 같은 시작 명령을 실행하면 GCC의 원문 진단을 볼 수 있다. GCC가 단일 식별자 fix-it을 제공하면 전구의 **컴파일러 수정 제안 검증**으로 diff와 재검사를 거쳐 버퍼에 적용한다. 이 경로에는 모델 계정이 필요 없다.
+
+```c
+int value(int count) {
+    return count;
+}
+```
+
+## 언어별 검사 범위
+
+| profile | 정적 검사/컴파일 | 계약 파일이 있을 때 |
+|---|---|---|
+| c / cpp | GCC/G++ C17·C++17, 기본 경고. 무계약은 syntax-only, 계약은 compile/link | 동일 binary로 각 사례 실행 |
+| java | java -m jdk.compiler/com.sun.tools.javac.Main, -proc:none. 원래 파일명 유지 | default package에서 파일명과 같은 main 클래스 실행 |
+| python | python3 -I와 compile. 구문 검사이며 타입 검사는 별도 | 임시 파일을 격리된 cwd에서 사례별 실행 |
+| node | node --check. 단독 JS/CJS/MJS 구문 검사 | Node process에서 boolean 관측 |
+| rust | rustc edition 2021. 무계약은 lib metadata, 계약은 단일 crate binary. E 코드, span, help 및 단일 MachineApplicable 제안 지원 | 같은 binary 실행. 이번 호스트에는 rustc가 없어 실제 compiler 연결 검증은 대기 |
+| typescript | tsc --strict --noEmit --target ES2022. 프로젝트 tsconfig 미적용 | 정적 검사 전용. 등록 사례는 미완료 처리. 이번 호스트에는 tsc 미설치 |
+| awk / 사용자 profile | 0.1의 명시적 실행 기능 | 읽기 승인한 sidecar의 사례 실행 |
+
+원래 파일의 옆에 파일명 전체에 .contract.json을 붙인다. examples/range.c.contract.json처럼 profile, 유일한 anchor, 요구 설명, 1~5개의 고유한 문자열 input과 boolean expected를 둔다. 사용자 설정 inlineContracts.profiles에는 program, args(파일 및 입력 자리표시자 {file}, {input}), suffix를 지정한다. 워크스페이스 설정이 임의의 실행 프로그램을 추가하지 못하게 한다. compiler 진단은 도구가 가리킨 항목이며 계약 반례는 승인된 입력·기대값 비교다. 헤더·의존성 누락, 빌드 profile이 필요한 경우 실제 프로젝트 도구로 확인한다.
+
+## 검증 및 개발
+
+```sh
+npm test
+npm run package
+node scripts/check.cjs examples/Range.java
+node scripts/compare.cjs 30
+node scripts/compare.cjs 30 --require-all
+```
+
+빌드에는 Node 22.13+, 패키징에는 Python 3이 필요하다. 비교 스크립트의 --require-all은 Rust와 TypeScript를 포함해 모든 프로필이 있어야 성공한다. 선택 도구가 없는 기본 실행은 unavailable을 결과에 기재한다. CLI 검사는 pass/checked에서 0, 동작 위반/소스에 귀속된 native 거부에서 1, 미완료에서 2를 반환한다. 진단과 결과는 JSON에 포함된다. 실제 편집기 시험은 npm run build 후 F5, 또는 code --extensionDevelopmentPath="$PWD" --extensionTestsPath="$PWD/test/host.cjs" "$PWD/examples"로 시작한다.
+
+수정은 원본 파일을 자동 저장하지 않는다. 미신뢰 workspace에서는 실행을 비활성화한다. 임시 폴더와 시간 제한은 OS sandbox가 아니며 코드와 모델 후보는 로컬 사용자 권한으로 실행될 수 있다. 외부 모델 전송 및 후보 실행 전에 확인한다.
+
+[개정 계획](docs/PLAN.md) · [설계](docs/DESIGN.md) · [실측 및 한계](docs/VALIDATION.md) · [대조 실험 원자료](docs/comparison.json)
+
+### v0.2.1 실행 정책
+
+VS Code 사용자 설정 `inlineContracts.executionMode`에서 모드를 선택한다. CLI는 예를 들어 `INLINE_CONTRACTS_MODE=restrict node scripts/check.cjs examples/range.js`로 정적 검사만 수행한다. 등록 계약이 보류되면 JSON의 `result.policy.decision`은 `contract-held`, 종료 코드는 2다. 기본값 advise는 로컬 실행을 허용한다. enforce는 격리 provider가 제공될 때까지 실행을 보류한다. 자세한 모드별 동작과 후속 검증 기준은 [구현 계획](docs/PLAN.md)에 있다.
+
+## 프로젝트 자료
+
+- [CLI 데모 영상 · 한국어, 25초](demo/Inline-Contracts-0.2.1.mp4)
+- [구현 계획](docs/PLAN.md) · [자원 수명 관리 계획](docs/Resource_Lifetime_Plan_KO.md)
+- [VS Code 설치 파일](dist/inline-contracts-0.2.1.vsix) · [버전별 배포 파일](dist/)
+- [초기 개발 이력](dist/inline-contracts-0.2.1.bundle)에는 v0.2.1까지의 원본 Git 커밋 8개가 들어 있다.
