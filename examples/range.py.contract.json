@@ -1,0 +1,27 @@
+{
+  "profile": "python",
+  "anchor": "n <",
+  "description": "0 이상 10 미만인 정수만 허용한다.",
+  "cases": [
+    {
+      "input": "-1",
+      "expected": false
+    },
+    {
+      "input": "0",
+      "expected": true
+    },
+    {
+      "input": "5",
+      "expected": true
+    },
+    {
+      "input": "9",
+      "expected": true
+    },
+    {
+      "input": "10",
+      "expected": false
+    }
+  ]
+}

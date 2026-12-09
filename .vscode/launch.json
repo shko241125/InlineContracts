@@ -1,0 +1,9 @@
+{
+  "version":"0.2.0",
+  "configurations":[{
+    "name":"Inline Contracts · 예제 열기",
+    "type":"extensionHost",
+    "request":"launch",
+    "args":["--extensionDevelopmentPath=${workspaceFolder}","${workspaceFolder}/examples"]
+  }]
+}

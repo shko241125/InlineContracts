@@ -1,0 +1,75 @@
+{
+  "name": "inline-contracts",
+  "displayName": "Inline Contracts",
+  "description": "미저장 코드에서 언어별 컴파일러 진단과 실행 계약의 반례를 확인합니다.",
+  "version": "0.2.1",
+  "private": true,
+  "publisher": "shko241125",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "main": "./out/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "categories": [
+    "Testing"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "activationEvents": [],
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "package": "npm run build && python3 scripts/package.py"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "inlineContracts.start",
+        "title": "Inline Contracts · 현재 파일 검증 시작"
+      },
+      {
+        "command": "inlineContracts.pause",
+        "title": "Inline Contracts · 검증 일시 중지"
+      },
+      {
+        "command": "inlineContracts.rerun",
+        "title": "Inline Contracts · 계약 다시 실행"
+      },
+      {
+        "command": "inlineContracts.fix",
+        "title": "Inline Contracts · AI 수정 후보 검증"
+      }
+    ],
+    "configuration": {
+      "title": "Inline Contracts",
+      "properties": {
+        "inlineContracts.profiles": {
+          "type": "object",
+          "default": {},
+          "scope": "application",
+          "description": "사용자 실행 profile. program, args, suffix를 지정합니다."
+        },
+        "inlineContracts.executionMode": {
+          "type": "string",
+          "enum": [
+            "observe",
+            "advise",
+            "restrict",
+            "enforce"
+          ],
+          "default": "advise",
+          "scope": "application",
+          "description": "로컬 실행 정책. restrict는 내장 정적 검사만, enforce는 격리 provider가 필요합니다."
+        }
+      }
+    }
+  }
+}

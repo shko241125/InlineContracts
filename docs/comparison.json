@@ -1,0 +1,327 @@
+{
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v24.22.3",
+  "repeats": 30,
+  "rows": [
+    {
+      "id": "c",
+      "availability": "measured",
+      "version": "gcc (Debian 14.2.0-19) 14.2.0",
+      "cases": [
+        {
+          "label": "clean",
+          "directExit": 0,
+          "wrapped": "checked",
+          "agree": true,
+          "located": true,
+          "diagnostics": [],
+          "direct": {
+            "p50_ms": 15.3,
+            "p95_ms": 26.8
+          },
+          "wrapper": {
+            "p50_ms": 18.7,
+            "p95_ms": 26.5
+          }
+        },
+        {
+          "label": "native-error",
+          "directExit": 1,
+          "wrapped": "rejected",
+          "agree": true,
+          "located": true,
+          "diagnostics": [
+            {
+              "line": 2,
+              "level": "error",
+              "message": "'missing' undeclared (first use in this function)",
+              "code": "",
+              "notes": [
+                "2행 · each undeclared identifier is reported only once for each function it appears in"
+              ]
+            }
+          ],
+          "direct": {
+            "p50_ms": 9.7,
+            "p95_ms": 12.3
+          },
+          "wrapper": {
+            "p50_ms": 11.6,
+            "p95_ms": 19.3
+          }
+        }
+      ],
+      "boundary": {
+        "nativeExit": 0,
+        "original": "pass",
+        "changed": "fail",
+        "failingInputs": [
+          "10"
+        ]
+      }
+    },
+    {
+      "id": "cpp",
+      "availability": "measured",
+      "version": "g++ (Debian 14.2.0-19) 14.2.0",
+      "cases": [
+        {
+          "label": "clean",
+          "directExit": 0,
+          "wrapped": "checked",
+          "agree": true,
+          "located": true,
+          "diagnostics": [],
+          "direct": {
+            "p50_ms": 318.5,
+            "p95_ms": 428.5
+          },
+          "wrapper": {
+            "p50_ms": 327.2,
+            "p95_ms": 542.2
+          }
+        },
+        {
+          "label": "native-error",
+          "directExit": 1,
+          "wrapped": "rejected",
+          "agree": true,
+          "located": true,
+          "diagnostics": [
+            {
+              "line": 2,
+              "level": "error",
+              "message": "invalid conversion from 'const char*' to 'int' [-fpermissive]",
+              "code": "",
+              "notes": []
+            }
+          ],
+          "direct": {
+            "p50_ms": 11.6,
+            "p95_ms": 23.3
+          },
+          "wrapper": {
+            "p50_ms": 14,
+            "p95_ms": 19.3
+          }
+        }
+      ],
+      "boundary": {
+        "nativeExit": 0,
+        "original": "pass",
+        "changed": "fail",
+        "failingInputs": [
+          "10"
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "availability": "measured",
+      "version": "javac 21.0.13.1",
+      "cases": [
+        {
+          "label": "clean",
+          "directExit": 0,
+          "wrapped": "checked",
+          "agree": true,
+          "located": true,
+          "diagnostics": [],
+          "direct": {
+            "p50_ms": 636.3,
+            "p95_ms": 794.2
+          },
+          "wrapper": {
+            "p50_ms": 714,
+            "p95_ms": 999.5
+          }
+        },
+        {
+          "label": "native-error",
+          "directExit": 1,
+          "wrapped": "rejected",
+          "agree": true,
+          "located": true,
+          "diagnostics": [
+            {
+              "line": 2,
+              "level": "error",
+              "message": "incompatible types: String cannot be converted to int",
+              "code": "",
+              "notes": []
+            }
+          ],
+          "direct": {
+            "p50_ms": 610.6,
+            "p95_ms": 790.5
+          },
+          "wrapper": {
+            "p50_ms": 619.7,
+            "p95_ms": 772.2
+          }
+        }
+      ],
+      "boundary": {
+        "nativeExit": 0,
+        "original": "pass",
+        "changed": "fail",
+        "failingInputs": [
+          "10"
+        ]
+      }
+    },
+    {
+      "id": "python",
+      "availability": "measured",
+      "version": "Python 3.12.16",
+      "cases": [
+        {
+          "label": "clean",
+          "directExit": 0,
+          "wrapped": "checked",
+          "agree": true,
+          "located": true,
+          "diagnostics": [],
+          "direct": {
+            "p50_ms": 37.8,
+            "p95_ms": 44.3
+          },
+          "wrapper": {
+            "p50_ms": 39.4,
+            "p95_ms": 50.7
+          }
+        },
+        {
+          "label": "native-error",
+          "directExit": 1,
+          "wrapped": "rejected",
+          "agree": true,
+          "located": true,
+          "diagnostics": [
+            {
+              "line": 2,
+              "level": "error",
+              "message": "invalid syntax",
+              "code": "SyntaxError",
+              "notes": []
+            }
+          ],
+          "direct": {
+            "p50_ms": 38.7,
+            "p95_ms": 87.9
+          },
+          "wrapper": {
+            "p50_ms": 38.9,
+            "p95_ms": 89.5
+          }
+        },
+        {
+          "label": "runtime-only-gap",
+          "directExit": 0,
+          "wrapped": "checked",
+          "agree": true,
+          "located": true,
+          "diagnostics": [],
+          "direct": {
+            "p50_ms": 37.8,
+            "p95_ms": 64.1
+          },
+          "wrapper": {
+            "p50_ms": 40.4,
+            "p95_ms": 52.9
+          }
+        }
+      ],
+      "boundary": {
+        "nativeExit": 0,
+        "original": "pass",
+        "changed": "fail",
+        "failingInputs": [
+          "10"
+        ]
+      }
+    },
+    {
+      "id": "node",
+      "availability": "measured",
+      "version": "v24.22.3",
+      "cases": [
+        {
+          "label": "clean",
+          "directExit": 0,
+          "wrapped": "checked",
+          "agree": true,
+          "located": true,
+          "diagnostics": [],
+          "direct": {
+            "p50_ms": 41.3,
+            "p95_ms": 52.9
+          },
+          "wrapper": {
+            "p50_ms": 41.2,
+            "p95_ms": 62.5
+          }
+        },
+        {
+          "label": "native-error",
+          "directExit": 1,
+          "wrapped": "rejected",
+          "agree": true,
+          "located": true,
+          "diagnostics": [
+            {
+              "line": 2,
+              "level": "error",
+              "message": "SyntaxError: Unexpected token ')'",
+              "code": "SyntaxError",
+              "notes": []
+            }
+          ],
+          "direct": {
+            "p50_ms": 45.6,
+            "p95_ms": 58.3
+          },
+          "wrapper": {
+            "p50_ms": 49.8,
+            "p95_ms": 76.3
+          }
+        },
+        {
+          "label": "runtime-only-gap",
+          "directExit": 0,
+          "wrapped": "checked",
+          "agree": true,
+          "located": true,
+          "diagnostics": [],
+          "direct": {
+            "p50_ms": 38.4,
+            "p95_ms": 48.6
+          },
+          "wrapper": {
+            "p50_ms": 41.7,
+            "p95_ms": 59.6
+          }
+        }
+      ],
+      "boundary": {
+        "nativeExit": 0,
+        "original": "pass",
+        "changed": "fail",
+        "failingInputs": [
+          "10"
+        ]
+      }
+    },
+    {
+      "id": "rust",
+      "availability": "unavailable",
+      "detail": "ENOENT"
+    },
+    {
+      "id": "typescript",
+      "availability": "unavailable",
+      "detail": "ENOENT"
+    }
+  ]
+}
