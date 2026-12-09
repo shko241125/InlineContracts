@@ -4,6 +4,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {anchorLine,contract} = require('./core');
 const {inspect,defaultProfile,resolveProfile} = require('./inspect');
+const {compareCases} = require('./evidence');
 const {editorSpan} = require('./native');
 const {WorkQueue,Revision} = require('./session');
 
@@ -69,21 +70,34 @@ function activate(ctx:any) {
         if (!current(s,version,signal)) return;
         const line=s.spec?anchorLine(text,s.spec.anchor):-1;
         const findings=nativeDiagnostics(s,text,result.native);
-        const fail=result.rows.find((r:any)=>!r.matches);
-        latest={id:++serial,s,version,signal,result,line};
-        status.tooltip=result.reason || s.spec?.description || '단일 파일 · '+result.native?.tool;
+        let comparison;
+        let summary = '';
+        if (s.spec && s.baseline) {
+          comparison = compareCases(s.spec,s.baseline.rows,result.rows);
+          const counts = comparison.counts;
+          summary = ' · 기준 v'+s.baseline.version+' · 신규 '+counts.regression+
+            ' · 기존 '+counts.existing+' · 해결 '+counts.fixed+' · 미확인 '+counts.unverified;
+        } else if (s.spec && result.rows.length === s.spec.cases.length) {
+          s.baseline = {version, rows:result.rows};
+          summary = ' · 세션 기준 v'+version;
+        }
+        const fail = comparison?.cases.find((row:any)=>row.status==='regression')
+          ?? result.rows.find((row:any)=>!row.matches);
+        latest={id:++serial,s,version,signal,result,line,fail};
+        status.tooltip=(result.reason || s.spec?.description || '단일 파일 · '+result.native?.tool)+summary;
         if (!fail) {
           diag.set(s.doc.uri,findings);
           const labels:Record<string,string>={checked:'정적 검사 완료 · 계약 없음',rejected:'컴파일러 오류',unknown:'판정 불가',pass:'등록 사례 '+result.rows.length+'개 통과'};
-          label(labels[result.state]??'판정 불가');
+          label((labels[result.state]??'판정 불가')+(comparison?.counts.fixed?' · 해결 '+comparison.counts.fixed:''));
           return;
         }
-        const message=s.spec.description+' · 입력 '+JSON.stringify(fail.input)+' · 기대 '+fail.expected+' · 실제 '+fail.actual;
+        const prefix = fail.status==='regression' ? '신규 실패 · ' : '';
+        const message=prefix+s.spec.description+' · 입력 '+JSON.stringify(fail.input)+' · 기대 '+fail.expected+' · 실제 '+fail.actual+summary;
         status.tooltip=[message,result.reason].filter(Boolean).join('\n');
         label(line<0?'계약 위반 · 위치 불명':'계약 위반');
         if (line>=0) {
           const d=new v.Diagnostic(s.doc.lineAt(line).range,message,v.DiagnosticSeverity.Warning);
-          d.source='Inline Contracts'; d.code='contract-mismatch';
+          d.source='Inline Contracts'; d.code=fail.status==='regression'?'contract-regression':'contract-mismatch';
           findings.push(d);
         }
         diag.set(s.doc.uri,findings);
@@ -139,7 +153,7 @@ function activate(ctx:any) {
     const range=ed.selection.isEmpty?s.doc.lineAt(l.line).range:ed.selection;
     const original=s.doc.getText(range);
     if (!original.trim() || original.length>4000) return notify('1~4000자의 코드 범위를 선택하세요.');
-    const failed=l.result.rows.find((r:any)=>!r.matches);
+    const failed=l.fail;
     const payload={code:original,contract:s.spec.description,input:failed.input,expected:failed.expected,actual:failed.actual};
     if (await v.window.showInformationMessage('선택한 코드와 실패 사례를 VS Code 모델에 전송할까요?',{
       modal:true,detail:JSON.stringify(payload,null,2)

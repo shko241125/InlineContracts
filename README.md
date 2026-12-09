@@ -1,10 +1,10 @@
-# Inline Contracts 0.2.1
+# Inline Contracts 0.3.0
 
 편집 중인 **미저장 단일 파일**에 언어 도구를 실행해 실제 오류를 표시한다. 입력·기대값을 등록하면 컴파일러가 수락한 프로그램에서도 동작 반례를 찾는다. 첫 환경은 데스크톱 VS Code 1.95+의 신뢰된 Linux workspace다.
 
 ## 3분 시작
 
-1. dist/inline-contracts-0.2.1.vsix를 VS Code의 **Extensions: Install from VSIX...** 로 설치한다.
+1. dist/inline-contracts-0.3.0.vsix를 VS Code의 **Extensions: Install from VSIX...** 로 설치한다.
 2. examples 폴더를 신뢰된 workspace로 열고 Range.java, range.c 등 사용할 도구가 설치된 파일을 선택한다. **Inline Contracts · 현재 파일 검증 시작**을 실행하고 명령 및 사례를 검토한다.
 3. range.c에서 n < 10을 n <= 10으로 바꾼 뒤 저장하지 않고 잠시 기다린다. 컴파일 성공 뒤에도 입력 10의 기대 false, 실제 true가 표시된다. 직접 고치거나 전구 메뉴에서 AI 후보를 만들어 검증할 수 있다.
 4. **계약 없이 시작**하려면 별도의 새 C 파일을 저장하고 아래 함수에서 count를 counnt로 바꾼다. 같은 시작 명령을 실행하면 GCC의 원문 진단을 볼 수 있다. GCC가 단일 식별자 fix-it을 제공하면 전구의 **컴파일러 수정 제안 검증**으로 diff와 재검사를 거쳐 버퍼에 적용한다. 이 경로에는 모델 계정이 필요 없다.
@@ -28,6 +28,26 @@ int value(int count) {
 | awk / 사용자 profile | 0.1의 명시적 실행 기능 | 읽기 승인한 sidecar의 사례 실행 |
 
 원래 파일의 옆에 파일명 전체에 .contract.json을 붙인다. examples/range.c.contract.json처럼 profile, 유일한 anchor, 요구 설명, 1~5개의 고유한 문자열 input과 boolean expected를 둔다. 사용자 설정 inlineContracts.profiles에는 program, args(파일 및 입력 자리표시자 {file}, {input}), suffix를 지정한다. 워크스페이스 설정이 임의의 실행 프로그램을 추가하지 못하게 한다. compiler 진단은 도구가 가리킨 항목이며 계약 반례는 승인된 입력·기대값 비교다. 헤더·의존성 누락, 빌드 profile이 필요한 경우 실제 프로젝트 도구로 확인한다.
+
+## v0.3.0 · 변경 전 계약과 비교
+
+VS Code에서 검증을 시작하면 모든 입력을 끝까지 실행한 첫 문서 버전이 세션 기준이 된다. 이후 실패하면 상태 표시줄에 마우스를 올려 신규·기존·해결·미확인 개수를 본다. 신규 실패가 있으면 그 입력을 먼저 표시하고 같은 입력을 AI 수정 후보에 사용한다. 기준은 편집 중 메모리에만 유지된다. 계약을 바꾸면 세션이 끝나므로 계약 자체의 변경은 아래 CLI로 비교한다.
+
+기준 파일과 그 옆의 계약을 신뢰할 수 있는 시점에 함께 복사한 후 실행한다. 아래 예제는 프로젝트 파일을 수정하지 않는다.
+
+```sh
+npm run build
+work=$(mktemp -d)
+cp examples/range.js.contract.json "$work/range.js.contract.json"
+sed 's/< 10/<= 10/' examples/range.js > "$work/range.js"
+node scripts/check.cjs "$work/range.js" --baseline examples/range.js
+```
+
+입력 10이 false에서 true로 바뀌어 comparison.counts.regression이 1이고 종료 코드는 1이다. 기준 파일과 현재 파일은 확장자가 같아야 한다. 기준 계약의 profile과 입력·기대값을 양쪽에 적용한다. 기본 advise에서 두 소스를 로컬 권한으로 실행하므로 신뢰하는 파일에 사용한다. restrict와 enforce는 양쪽에 동일하게 적용한다.
+
+- result는 기준 계약으로 현재 코드를 검사한 결과다. comparison.cases는 입력별 previous, actual, expected, status를 제공한다. 실행 결과가 없으면 null이고 상태는 unverified다.
+- comparison.contractStatus는 same, changed, missing 중 하나다. 입력 순서와 설명, anchor는 비교에서 제외한다. 비교 모드의 p50_ms와 p95_ms는 현재 파일 1회 측정값이다.
+- 현재 코드 오류나 계약 실패는 1이다. 현재 검사가 통과해도 비교할 관측값이 부족하거나 계약이 바뀌거나 사라졌으면 2다. 두 검사 모두 비교 가능하고 현재 코드가 같은 계약을 만족하면 0이다. 인자 오류나 잘못된 JSON은 stderr와 2를 반환한다.
 
 ## 검증 및 개발
 
@@ -53,5 +73,5 @@ VS Code 사용자 설정 `inlineContracts.executionMode`에서 모드를 선택�
 
 - [CLI 데모 영상 · 한국어, 25초](demo/Inline-Contracts-0.2.1.mp4)
 - [구현 계획](docs/PLAN.md) · [자원 수명 관리 계획](docs/Resource_Lifetime_Plan_KO.md)
-- [VS Code 설치 파일](dist/inline-contracts-0.2.1.vsix) · [버전별 배포 파일](dist/)
+- [VS Code 설치 파일](dist/inline-contracts-0.3.0.vsix) · [버전별 배포 파일](dist/)
 - [초기 개발 이력](dist/inline-contracts-0.2.1.bundle)에는 v0.2.1까지의 원본 Git 커밋 8개가 들어 있다.

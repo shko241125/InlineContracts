@@ -47,6 +47,8 @@ test('editor lifecycle, stale fixes, trust and guarded model edits',async()=>{
     await cmd('start');await until(()=>status.text.includes('통과'));
     change(text.replace('< 10','<= 10'));await until(()=>diagnostics.length);
     assert.match(diagnostics[0].message,/기대 false · 실제 true/);
+    assert.equal(diagnostics[0].code,'contract-regression');
+    assert.match(diagnostics[0].message,/신규 1/);
     const action=actions.provideCodeActions(doc,null,{diagnostics})[1];
     change(text+'\n');assert.equal(diagnostics.length,0);await cmd('fix',...action.command.arguments);assert.equal(sends,0);
     await until(()=>diagnostics.length);badModel=true;await cmd('fix');assert.equal(edits,0);
@@ -54,6 +56,15 @@ test('editor lifecycle, stale fixes, trust and guarded model edits',async()=>{
     mutateDuringApply=false;await until(()=>diagnostics.length);await cmd('fix');assert.equal(edits,1);
     await until(()=>status.text.includes('통과'));change(undoText);await until(()=>diagnostics.length);
     assert.equal(await fs.readFile(file,'utf8'),saved);
+    change(saved.replace('>= 0','>= 0 && n !== 0'));
+    await cmd('start');await until(()=>diagnostics.length);
+    assert.equal(diagnostics[0].code,'contract-mismatch');
+    change(text.replace('< 10','<= 10'));await until(()=>diagnostics.length);
+    assert.match(diagnostics[0].message,/입력 "10".*신규 1 · 기존 1/);
+    change(text.replace('>= 0','> 0'));await until(()=>status.text.includes('위치 불명'));
+    assert.equal(diagnostics.length,0);
+    assert.match(status.tooltip,/신규 1 · 기존 1/);
+    change(saved);await until(()=>status.text.includes('해결 1'));
     listeners.close(doc);assert.equal(diagnostics.length,0);assert.equal(status.text,'');
     await fs.unlink(file+'.contract.json');
     await cmd('start');await until(()=>status.text.includes('계약 없음'));

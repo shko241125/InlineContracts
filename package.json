@@ -2,7 +2,7 @@
   "name": "inline-contracts",
   "displayName": "Inline Contracts",
   "description": "미저장 코드에서 언어별 컴파일러 진단과 실행 계약의 반례를 확인합니다.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "publisher": "shko241125",
   "engines": {
